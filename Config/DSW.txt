@@ -1,0 +1,115 @@
+hostname DSW-A1
+!
+enable secret 5 $1$mERr$LG1PCX0pnG7g1VqYOLG9a/
+!
+ip routing
+ip ssh version 2
+ip domain-name jeremysitlab.com
+ip name-server 10.5.0.4
+!
+username cisco secret 5 $1$mERr$Bok4KDfVutXOJolNq009M/
+!
+vtp domain JeremysITLab
+vtp version 2
+vtp mode server
+!
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,99 priority 24576
+spanning-tree vlan 20,40 priority 28672
+!
+ip dhcp snooping
+no ip dhcp snooping information option
+ip dhcp snooping vlan 10,20,40,99
+ip arp inspection vlan 10,20,40,99
+ip arp inspection validate src-mac dst-mac ip
+!
+interface Loopback0
+ ip address 10.0.0.79 255.255.255.255
+ ip ospf 1 area 0
+!
+interface Port-channel1
+ switchport trunk native vlan 1000
+ switchport trunk allowed vlan 10,20,40,99
+ switchport mode trunk
+ ip dhcp snooping trust
+ ip arp inspection trust
+!
+interface GigabitEthernet1/0/1
+ switchport trunk native vlan 1000
+ switchport trunk allowed vlan 10,20,40,99
+ switchport mode trunk
+ ip dhcp snooping trust
+ ip arp inspection trust
+!
+interface GigabitEthernet1/0/4
+ switchport trunk native vlan 1000
+ switchport trunk allowed vlan 10,20,40,99
+ switchport mode trunk
+ channel-group 1 mode desirable
+!
+interface GigabitEthernet1/0/5
+ switchport trunk native vlan 1000
+ switchport trunk allowed vlan 10,20,40,99
+ switchport mode trunk
+ channel-group 1 mode desirable
+!
+interface Vlan99
+ ip address 10.0.0.2 255.255.255.240
+ ip helper-address 10.0.0.76
+ standby version 2
+ standby 1 ip 10.0.0.1
+ standby 1 priority 105
+ standby 1 preempt
+ ip ospf 1 area 0
+!
+interface Vlan10
+ ip address 10.1.0.2 255.255.255.0
+ ip helper-address 10.0.0.76
+ standby version 2
+ standby 1 ip 10.1.0.1
+ standby 1 priority 105
+ standby 1 preempt
+!
+interface Vlan20
+ ip address 10.2.0.2 255.255.255.0
+ ip helper-address 10.0.0.76
+ standby version 2
+ standby 1 ip 10.2.0.1
+ standby 1 priority 105
+ standby 1 preempt
+!
+interface Vlan40
+ ip address 10.6.0.2 255.255.255.0
+ ip helper-address 10.0.0.76
+ standby version 2
+ standby 1 ip 10.6.0.1
+ standby 1 priority 100
+!
+router ospf 1
+ router-id 10.0.0.79
+ passive-interface Vlan10
+ passive-interface Vlan20
+ passive-interface Vlan40
+ network 10.0.0.79 0.0.0.0 area 0
+ network 10.0.0.2 0.0.0.0 area 0
+ network 10.1.0.2 0.0.0.0 area 0
+ network 10.2.0.2 0.0.0.0 area 0
+ network 10.6.0.2 0.0.0.0 area 0
+ network 10.0.0.45 0.0.0.0 area 0
+ network 10.0.0.60 0.0.0.0 area 0
+!
+snmp-server community SNMPSTRING RO
+logging trap debugging
+logging 10.5.0.4
+line con 0
+ exec-timeout 30 0
+ logging synchronous
+ login local
+!
+line vty 0 4
+ access-class 1 in
+ logging synchronous
+ login local
+ transport input ssh
+!
+end
